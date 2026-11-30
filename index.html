@@ -335,7 +335,7 @@ const done=s=>GAMES.reduce((a,g)=>a+(s||S).prog[g.id],0);
 let cloud=null,cBusy=false,cDirty=false;
 async function cloudSave(){if(!cloud)return;if(cBusy){cDirty=true;return}cBusy=true;try{await cloud.set(JSON.parse(JSON.stringify(S)))}catch(e){if(e&&e.code==='invalid_argument')cloud=null}cBusy=false;if(cDirty){cDirty=false;cloudSave()}}
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave()}
-(async()=>{try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.doc('data/users/'+id+'/save');const snap=await ref.get();cloud=ref;if(snap.exists){const c=clean(snap.data());if(done(c)>done(S)||(done(c)===done(S)&&c.t>S.t)){S=c;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}refresh()}}else if(S.t)cloudSave()}catch(e){}})();
+(async()=>{try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.doc('data/users/'+id+'/save');const snap=await ref.get();cloud=ref;if(snap.exists){const c=clean(snap.data());if(done(c)>done(S)||(done(c)===done(S)&&c.t>S.t)){S=c;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}syncUnlocks();refresh()}}else if(S.t)cloudSave()}catch(e){}})();
 const cur=()=>CH[S.chosen]||CHARS[0];
 
 /* ---------- hoofdjes tekenen ---------- */
@@ -731,29 +731,18 @@ MK.pen=LL=>{
 /* ---------- Northgo Dash ---------- */
 const DB=40,DGY=360,DJV=880,DG=3800,DPV=1180,DPX=220;
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const DASH_SEEDS=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
-const DASH_UNL={sp1:1,sp2:1,blk:1,blkSp:3,gap2:3,pad:5,stair:5,sp3:5,plat:7,orb:9,spTop:9,pit:11,climb:13,zig:15,orbchain:17,padpit:19,combo:21};
-function dashLevel(L,sdo,only,gapo){
- const sd=sdo!==undefined?sdo:(DASH_SEEDS[L-1]||0);
- const r=mulberry(4242+L*977+sd*7919),o={sp:[],bl:[],pad:[],orb:[],coin:[]};let x=14;const n=14+2*L;
- const S1=bx=>o.sp.push({x:bx*DB,b:DGY}),ST=(bx,h)=>o.sp.push({x:bx*DB,b:DGY-h*DB}),BL=(bx,h,w)=>o.bl.push({x:bx*DB,w:w*DB,top:DGY-h*DB}),PAD=bx=>o.pad.push({x:bx*DB}),ORB=(bx,hb)=>o.orb.push({x:bx*DB,y:DGY-hb});
+function dashLevel(L){
+ const r=mulberry(4242+L*977),o={sp:[],bl:[],pad:[],orb:[],coin:[]};let x=14;const n=12+3*L;
+ const S1=bx=>o.sp.push({x:bx*DB,b:DGY}),BL=(bx,h,w)=>o.bl.push({x:bx*DB,w:w*DB,top:DGY-h*DB});
  const P={sp1:b=>{S1(b);return 1},sp2:b=>{S1(b);S1(b+1);return 2},sp3:b=>{S1(b);S1(b+1);S1(b+2);return 3},
-  blk:b=>{BL(b,1,2);return 2},blkSp:b=>{BL(b,1,3);S1(b+3);S1(b+4);return 5},gap2:b=>{S1(b);S1(b+3);return 4},
-  stair:b=>{BL(b,1,2);BL(b+2,2,2);return 4},pad:b=>{PAD(b);for(let i=2;i<6;i++)S1(b+i);return 6},
-  plat:b=>{BL(b,1,3);S1(b+3);S1(b+4);BL(b+5,1,3);return 8},
-  orb:b=>{for(let i=0;i<5;i++)S1(b+i);ORB(b+2.5,92);return 5},
-  spTop:b=>{BL(b,1,5);ST(b+2,1);return 5},
-  pit:b=>{BL(b,1,2);for(let i=2;i<6;i++)S1(b+i);BL(b+6,1,2);return 8},
-  climb:b=>{BL(b,1,2);BL(b+2,2,2);BL(b+4,3,2);S1(b+6);S1(b+7);return 8},
-  zig:b=>{BL(b,1,1);S1(b+1);S1(b+2);BL(b+3,2,1);S1(b+4);S1(b+5);BL(b+6,1,1);return 7},
-  orbchain:b=>{for(let i=0;i<9;i++)S1(b+i);ORB(b+2.5,92);ORB(b+6.5,92);return 9},
-  padpit:b=>{PAD(b);for(let i=1;i<8;i++)S1(b+i);BL(b+8,2,2);return 10},
-  combo:b=>{S1(b);S1(b+1);S1(b+2);BL(b+5,1,3);S1(b+8);S1(b+9);return 10}};
- const av=Object.keys(DASH_UNL).filter(k=>DASH_UNL[k]<=L),wt=av.map(k=>1+DASH_UNL[k]*L/25);const tw=wt.reduce((a,b)=>a+b,0);
- const pick=()=>{if(only)return only;let v=r()*tw;for(let i=0;i<av.length;i++){v-=wt[i];if(v<=0)return av[i]}return av[av.length-1]};
+  blk:b=>{BL(b,1,2);return 2},blkSp:b=>{BL(b,1,3);S1(b+3);S1(b+4);return 5},stair:b=>{BL(b,1,2);BL(b+2,2,2);return 4},
+  pad:b=>{o.pad.push({x:b*DB});for(let i=2;i<6;i++)S1(b+i);return 6},
+  orb:b=>{for(let i=0;i<5;i++)S1(b+i);o.orb.push({x:(b+2.5)*DB,y:DGY-92});return 5},
+  plat:b=>{BL(b,1,3);S1(b+3);S1(b+4);BL(b+5,1,3);return 8},gap2:b=>{S1(b);S1(b+3);return 4}};
+ const av=['sp1','sp2','blk'];if(L>=2)av.push('blkSp','gap2');if(L>=3)av.push('pad','stair');if(L>=4)av.push('sp3');if(L>=5)av.push('plat');if(L>=6)av.push('orb');
  const coinAt=[Math.floor(n*.3),Math.floor(n*.6),n-2];
- for(let i=0;i<n;i++){const k=i<2?'sp1':pick();const w=P[k](x);if(coinAt.includes(i))o.coin.push({x:(x+w/2)*DB,y:DGY-120});x+=w+(gapo!==undefined?gapo:Math.ceil(.463*(500+14*L)/DB*.9)+Math.floor(r()*3))}
- o.end=(x+6)*DB;o.speed=500+14*L;return o}
+ for(let i=0;i<n;i++){const k=i<2?'sp1':av[Math.floor(r()*av.length)];const w=P[k](x);if(coinAt.includes(i))o.coin.push({x:(x+w/2)*DB,y:DGY-120});x+=w+Math.max(5,Math.round(7+r()*3-L*.2))}
+ o.end=(x+6)*DB;o.speed=470+13*L;return o}
 const dashFresh=()=>({x:0,y:DGY,vy:0,on:true,buf:0,rot:0,used:[],got:[],dead:false,won:false});
 function dashStep(lv,s,dt,hold,press){
  s.x+=lv.speed*dt;if(press)s.buf=.1;else s.buf=Math.max(0,s.buf-dt);
@@ -770,7 +759,7 @@ function dashStep(lv,s,dt,hold,press){
  if(s.on)s.rot=Math.round(s.rot/(Math.PI/2))*(Math.PI/2);else s.rot+=dt*Math.PI/ (2*DJV/DG);
  if(s.x>=lv.end)s.won=true;return s}
 MK.dash=L=>{
- const lv=dashLevel(Math.round(1+(L-1)*24/9)),col=[C.blue,C.green,C.orange,C.purple,C.pink,C.yellow][(L-1)%6];
+ const lv=dashLevel(L),col=[C.blue,C.green,C.orange,C.purple,C.pink,C.yellow][(L-1)%6];
  const g={state:'ready',coins:0,s:dashFresh(),hold:false,pr:false,att:1,dT:0,parts:[],lv};
  g.goal=`Haal het einde van level ${L}. Je mag zo vaak proberen als je wilt; elke poging begint opnieuw.`;
  g.prog=()=>Math.min(1,g.s.x/lv.end);g.label=()=>`Poging ${g.att} · ${Math.floor(g.prog()*100)}% · munten ${g.s.got.length}/3`;
@@ -1242,6 +1231,7 @@ function onWin(){jingle(true);
  overlay(h,b);$('#coins').textContent=S.coins;}
 function onLose(){jingle(false);if(gdef.id==='boss'&&game.real){overlay('<p class="tag">Eindgevecht</p><h2>Je kans is voorbij</h2><p>Mevrouw Veth was deze keer te sterk. Je had maar één kans, dus het eindgevecht is nu gesloten.</p>',[{t:'Naar voortgang',fn:()=>{game=null;nav('voortgang')}}]);return}S.coins+=game.coins;S.earned=(S.earned||0)+game.coins;if(game.coins){save();lbSoon()}$('#coins').textContent=S.coins;
  overlay(`<p class="tag">${esc(gdef.name)} · level ${glv}</p><h2>Bijna!</h2><p>Je kwam tot ${Math.round(clamp(game.prog(),0,1)*100)}% van het level.${game.coins?` Je munten (${game.coins}) mag je houden.`:''}</p>`,[{t:'Opnieuw',fn:()=>startGame(gdef.id,glv)},{t:'Kies level',fn:toLevels}])}
+function syncUnlocks(){if(unlocks().length){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave()}}
 function unlocks(){const nw=[];for(const c of CHARS)if(!S.owned.includes(c.id)&&((c.un.type==='level'&&S.prog[c.un.g]>=c.un.l)||(c.un.type==='boss'&&S.bossWon))){S.owned.push(c.id);nw.push(c)}return nw}
 $('#hPause').onclick=()=>{if(game&&game.state==='play'&&!paused)pause()};
 $('#hBack').onclick=()=>{if(game&&game.real&&game.state==='play'){if(!paused)pause();return}toLevels()};
@@ -1352,7 +1342,7 @@ addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!/INPUT|TEXTAREA/.
 $('#meBtn').onclick=()=>nav('catalogus');
 ICON.addEventListener('load',()=>{if(!$('#v-games').hidden)renderGames()});
 document.fonts&&document.fonts.ready.then(()=>{if(!$('#v-games').hidden)renderGames()});
-route();
+syncUnlocks();route();
 
 /* ---------- accounts (Supabase): inloggen zodat voortgang bewaard blijft ---------- */
 const ACC_KEY='ng-account';
@@ -1388,7 +1378,7 @@ function accModal(mode,fromWelcome){
  $('#aGo').onclick=go;$('#aPass').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#aUser').addEventListener('keydown',e=>{if(e.key==='Enter')$('#aPass').focus()});
 }
 $('#accBtn').onclick=()=>accModal('login');updAcc();
-if(accOn()&&ACC){accAttach();(async()=>{try{const r=await rpc('ng_load',{p_token:ACC.token});if(!r){accDrop();accModal('login',true);return}if(r.save){const c=clean(r.save);if(done(c)>done(S)||(done(c)===done(S)&&(c.t||0)>(S.t||0))){S=c;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}refresh()}else cloudSave()}else cloudSave()}catch(e){}})()}
+if(accOn()&&ACC){accAttach();(async()=>{try{const r=await rpc('ng_load',{p_token:ACC.token});if(!r){accDrop();accModal('login',true);return}if(r.save){const c=clean(r.save);if(done(c)>done(S)||(done(c)===done(S)&&(c.t||0)>(S.t||0))){S=c;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}syncUnlocks();refresh()}else cloudSave()}else cloudSave()}catch(e){}})()}
 
 /* ---------- welkom ---------- */
 if(accOn()&&!ACC)accModal(S.welcome?'login':'new',true);
