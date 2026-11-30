@@ -619,7 +619,7 @@ MK.pen=LL=>{
  const kp=keeperFor(LL),pool=(CHARS.filter(c=>c.docent).length?CHARS.filter(c=>c.docent):CHARS).filter(c=>c!==kp);
  const team=teamList(),opp=Array.from({length:5},(_,i)=>pool[(LL*3+i*5)%pool.length]);
  const f=(LL-1)/(LV-1);
- const spd=1.05+1.1*f,guess=.2+.45*f,react=.22-.14*f,kSpeed=800+500*f,reach=44+12*f,kTime=.72-.26*f,oppMiss=.12-.1*f,tellP=.92-.37*f,smart=f>.3;
+ const spd=1.05+1.1*f,guess=.2+.45*f,react=.22-.14*f,kSpeed=800+500*f,reach=44+12*f,kTime=.72-.26*f,oppMiss=.12-.1*f,tellP=.95-.3*f,smart=f>.5,opT=.9-.3*f;
  const g={state:'ready',coins:0,me:[],op:[],ph:'aimX',t:0,tt:0,rx:400,ry:200,pw:0,ball:null,k:{x:400,y:250,tx:400,ty:250,ang:0,dive:0},msg:'',msgT:0,turn:'me',keeper:kp,team,drag:null,net:null,cheer:0,lean:0,early:false};
  g.goal=`Win de penaltyserie tegen keeper ${kp.name}. Schieten: veeg vanaf de bal naar het doel (hoe sneller, hoe harder) of tik drie keer: richting, hoogte, kracht. Keepen: let op hoe de schutter leunt en tik waar je heen duikt.`;
  const sc=a=>a.filter(Boolean).length;
@@ -656,7 +656,7 @@ MK.pen=LL=>{
   g.tt+=dt;g.t+=dt;if(g.msgT>0)g.msgT-=dt;g.cheer=Math.max(0,g.cheer-dt);if(g.net)g.net.t+=dt;
   if(g.end){g.endT-=dt;if(g.endT<=0&&!g.demo)g.state=g.end;return}
   const k=g.k;if(k.delay>0){k.delay-=dt;if(k.delay<=0)k.go=1}
-  const sp=g.turn==='me'?(g.ph==='fly'&&k.go?kSpeed:0):(g.dove?1050:0);
+  const sp=g.turn==='me'?(g.ph==='fly'&&k.go?kSpeed:0):(g.dove?1300:0);
   if(sp){const dx=k.tx-k.x,dy=k.ty-k.y,dd=Math.hypot(dx,dy);if(dd>1){const m=Math.min(dd,sp*dt);k.x+=dx/dd*m;k.y+=dy/dd*m}k.ang=clamp((k.x-400)/170,-1.35,1.35);k.dive=Math.min(1,k.dive+dt*5)}
   if(g.turn==='me'){
    if(g.ph==='aimX')g.rx=400+Math.sin(g.t*spd*2.6)*235;
@@ -670,11 +670,11 @@ MK.pen=LL=>{
    if(g.demo&&g.ph==='aimX'&&g.t>.7)g.press();
   }else{
    const runT=.95;
-   if(g.ph==='run'){if(!g.plan){const miss=Math.random()<oppMiss,corner=Math.random()<.4+.5*f;let tx=miss?(Math.random()<.5?rnd(150,190):rnd(610,650)):corner?(Math.random()<.5?rnd(X0+16,X0+70):rnd(X1-70,X1-16)):rnd(X0+60,X1-60);const ty=miss?rnd(140,260):corner?(Math.random()<.5?rnd(Y0+14,Y0+60):rnd(Y1-60,Y1-12)):rnd(Y0+40,Y1-30);g.plan={tx,ty,miss,honest:Math.random()<tellP}}
+   if(g.ph==='run'){if(!g.plan){const miss=Math.random()<oppMiss,corner=Math.random()<.3+.45*f;let tx=miss?(Math.random()<.5?rnd(150,190):rnd(610,650)):corner?(Math.random()<.5?rnd(X0+16,X0+70):rnd(X1-70,X1-16)):rnd(X0+60,X1-60);const ty=miss?rnd(140,260):corner?(Math.random()<.5?rnd(Y0+14,Y0+60):rnd(Y1-60,Y1-12)):rnd(Y0+40,Y1-30);g.plan={tx,ty,miss,honest:Math.random()<tellP}}
     if(g.t>runT-.35){const side=Math.sign(g.plan.tx-400)||1;g.lean=(g.plan.honest?side:-side)*Math.min(1,(g.t-(runT-.35))/.2)}
-    if(g.t>runT){let{tx,ty,miss}=g.plan;if(g.early&&smart&&!miss){const ks=Math.sign(g.k.tx-400)||1;tx=ks>0?rnd(X0+16,X0+80):rnd(X1-80,X1-16)}
-     g.ph='fly';g.t=0;g.ball={x0:SPOT.x,y0:SPOT.y,x1:tx,y1:ty,d:kTime,res:miss?'wide':'on',cv:0,pw:.6};g.plan=null}}
-   else if(g.ph==='fly'&&g.t>=g.ball.d){const b=g.ball;let goal=false;const myReach=66-10*f;
+    if(g.t>runT){let{tx,ty,miss}=g.plan;if(g.early&&smart&&!miss&&Math.random()<.6){const ks=Math.sign(g.k.tx-400)||1;tx=ks>0?rnd(X0+16,X0+80):rnd(X1-80,X1-16)}
+     g.ph='fly';g.t=0;g.ball={x0:SPOT.x,y0:SPOT.y,x1:tx,y1:ty,d:opT,res:miss?'wide':'on',cv:0,pw:.6};g.plan=null}}
+   else if(g.ph==='fly'&&g.t>=g.ball.d){const b=g.ball;let goal=false;const myReach=78-12*f;
     if(b.res!=='on')say('Mis!');else if(Math.hypot(k.x-b.x1,k.y-b.y1)<myReach){say('GERED!');g.coins+=3;burst(k.x,k.y);g.cheer=1}else{goal=true;say('Tegengoal');g.net={x:b.x1,y:b.y1,t:0}}
     g.op.push(goal);g.ph='res';g.t=0}
    else if(g.ph==='res'&&g.t>1.2)next();
@@ -712,6 +712,7 @@ MK.pen=LL=>{
   if(flying&&p>.15)for(let i=1;i<5;i++){const q=Math.max(0,p-i*.05),tx=g.ball.x0+(g.ball.x1-g.ball.x0)*q+Math.sin(q*Math.PI)*(g.ball.cv||0),ty=g.ball.y0+(g.ball.y1-g.ball.y0)*q-Math.sin(q*Math.PI)*30;x.fillStyle=`rgba(255,255,255,${.18-i*.035})`;x.beginPath();x.arc(tx,ty,br*(1-i*.08),0,7);x.fill()}
   ballAt(x,bx,by,br);
   if(g.ph!=='fly'&&g.ph!=='res'){const off=g.turn==='op'&&g.ph==='run'?(1-Math.min(1,g.t/.95))*70:0;x.save();x.translate(SPOT.x-46-off,SPOT.y+30);x.rotate(g.turn==='op'?g.lean*.28:0);body(x,shooter,0,0,g.ph==='run'?g.t*16:0,false,1.25);x.restore()}
+  if(g.turn==='op'&&g.ph==='run'&&f<.45&&Math.abs(g.lean)>.3){const dx=Math.sign(g.lean);x.globalAlpha=Math.min(1,Math.abs(g.lean))*(1-f*1.6);x.fillStyle=C.yellow;x.beginPath();x.moveTo(400+dx*70,318);x.lineTo(400+dx*40,302);x.lineTo(400+dx*40,334);x.fill();x.fillRect(dx>0?370:390,312,40,12);x.globalAlpha=1}
   if(g.turn==='me'&&(g.ph==='aimX'||g.ph==='aimY'||g.ph==='pow')){x.strokeStyle=C.yellow;x.lineWidth=3;
    if(g.ph!=='pow'){x.setLineDash([6,6]);x.beginPath();if(g.ph==='aimX'){x.moveTo(g.rx,Y0-30);x.lineTo(g.rx,Y1+10)}else{x.moveTo(X0-40,g.ry);x.lineTo(X1+40,g.ry)}x.stroke();x.setLineDash([])}
    const ry=g.ph==='aimX'?200:g.ry;x.beginPath();x.arc(g.rx,ry,16,0,7);x.stroke();x.beginPath();x.moveTo(g.rx-24,ry);x.lineTo(g.rx+24,ry);x.moveTo(g.rx,ry-24);x.lineTo(g.rx,ry+24);x.stroke();
