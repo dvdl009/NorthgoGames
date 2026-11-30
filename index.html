@@ -1093,7 +1093,7 @@ addEventListener('pointerdown',musWake,true);addEventListener('keydown',musWake,
 document.addEventListener('visibilitychange',()=>{if(!MUS.ctx)return;try{document.hidden?MUS.ctx.suspend():MUS.on&&MUS.ctx.resume()}catch(e){}});
 
 /* ---------- leaderboard ---------- */
-const LB_CFG={url:'',key:''}; /* Supabase: project-URL en publishable/anon key */
+const LB_CFG={url:'https://wngootjbppqtfjrnxyzs.supabase.co',key:'sb_publishable_e7EOKtXbPY-fCfEAUlYwww_wviPyKgG'}; /* Supabase: project-URL en publishable/anon key */
 const LB={rows:null,err:'',busy:false,tab:'total',t:0,timer:0,mode:null,db:null,uid:null};
 const lbMode=()=>{if(LB.mode)return LB.mode;if(window.claude&&window.claude.use)return LB.mode='claude';if(LB_CFG.url&&LB_CFG.key)return LB.mode='supa';return LB.mode='none'};
 function lbGames(){const o={};for(const g of GAMES){const n=S.prog[g.id];let t=0;for(let l=1;l<=n;l++){const v=S.times&&S.times[g.id]&&S.times[g.id][l];t+=v?v:999}o[g.id]=[n,Math.round(t)]}return o}
