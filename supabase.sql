@@ -68,6 +68,7 @@ create table if not exists ng_accounts (
 );
 create unique index if not exists ng_accounts_user on ng_accounts (lower(username));
 create unique index if not exists ng_accounts_token on ng_accounts (token);
+alter table ng_accounts add column if not exists is_admin boolean not null default false;
 alter table ng_accounts enable row level security;
 -- geen policies: de tabel is alleen bereikbaar via de functies hieronder
 revoke all on ng_accounts from anon, authenticated;
@@ -99,12 +100,12 @@ begin
     return json_build_object('error', 'wrong');
   end if;
   update ng_accounts set fails = 0, locked_until = null where id = a.id;
-  return json_build_object('token', a.token, 'username', a.username, 'save', a.save);
+  return json_build_object('token', a.token, 'username', a.username, 'save', a.save, 'admin', a.is_admin);
 end $$;
 
 create or replace function ng_load(p_token text)
 returns json language sql security definer set search_path = public as $$
-  select json_build_object('username', username, 'save', save) from ng_accounts where token = p_token;
+  select json_build_object('username', username, 'save', save, 'admin', is_admin) from ng_accounts where token = p_token;
 $$;
 
 create or replace function ng_save(p_token text, p_save jsonb)
@@ -117,3 +118,8 @@ end $$;
 
 revoke all on function ng_register(text,text), ng_login(text,text), ng_load(text), ng_save(text,jsonb) from public;
 grant execute on function ng_register(text,text), ng_login(text,text), ng_load(text), ng_save(text,jsonb) to anon, authenticated;
+
+-- Een admin-account maak je los aan in de SQL Editor (zet het wachtwoord NIET in deze repo):
+-- insert into ng_accounts (username, pass, token, is_admin)
+-- values ('NAAM', extensions.crypt('WACHTWOORD', extensions.gen_salt('bf')), encode(extensions.gen_random_bytes(24), 'hex'), true)
+-- on conflict ((lower(username))) do update set pass = excluded.pass, is_admin = true;
