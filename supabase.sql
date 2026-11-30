@@ -5,7 +5,7 @@ create table if not exists public.scores (
   id uuid primary key,
   secret text not null,
   name text not null check (char_length(name) between 1 and 24),
-  levels int not null default 0 check (levels between 0 and 100),
+  levels int not null default 0 check (levels between 0 and 250),
   earned int not null default 0 check (earned >= 0),
   boss boolean not null default false,
   ch text,
